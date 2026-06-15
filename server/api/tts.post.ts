@@ -14,11 +14,11 @@ export default defineEventHandler(async (event) => {
   const { text, options } = body;
   
   try {
-    const provider = getTtsProvider();
+    const provider = getTtsProvider(options?.provider);
     const audioBuffer = await provider.synthesize(text, options);
     
     // 환경 설정에 따른 컨텐츠 타입 설정
-    const providerType = (process.env.TTS_PROVIDER || 'mock').toLowerCase();
+    const providerType = (options?.provider || process.env.TTS_PROVIDER || 'mock').toLowerCase();
     let contentType = 'audio/mpeg'; // 기본값 (mp3)
     
     if (providerType === 'mock') {

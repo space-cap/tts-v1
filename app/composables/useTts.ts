@@ -3,6 +3,7 @@ import { ref } from 'vue';
 export type TtsStatus = 'idle' | 'splitting' | 'processing' | 'merging' | 'success' | 'error';
 
 export interface UseTtsOptions {
+  provider?: string;
   model?: string;
   voice?: string;
   speed?: number;
@@ -203,6 +204,7 @@ export function useTts() {
           body: {
             text: chunk,
             options: {
+              provider: options?.provider,
               model: options?.model,
               voice: options?.voice,
               speed: options?.speed,

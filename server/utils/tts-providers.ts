@@ -128,15 +128,56 @@ export class GoogleTtsProvider implements TtsProvider {
   }
 }
 
+// ElevenLabs TTS Provider 구현체
+export class ElevenLabsTtsProvider implements TtsProvider {
+  async synthesize(text: string, options?: TtsOptions): Promise<Buffer> {
+    const apiKey = process.env.ELEVENLABS_API_KEY;
+    if (!apiKey || apiKey === 'your_elevenlabs_api_key_here') {
+      throw new Error('ElevenLabs API Key가 설정되지 않았습니다. .env 파일을 확인해 주세요.');
+    }
+
+    // voice ID 우선순위: options.voice -> process.env.ELEVENLABS_VOICE_ID -> 기본값(Adam)
+    const voiceId = options?.voice || process.env.ELEVENLABS_VOICE_ID || 'pNInz6obpgqj9YJGCwiM';
+    const url = `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`;
+
+    try {
+      const response = await $fetch<ArrayBuffer>(url, {
+        method: 'POST',
+        headers: {
+          'xi-api-key': apiKey,
+          'Content-Type': 'application/json',
+          accept: 'audio/mpeg',
+        },
+        body: {
+          text,
+          model_id: 'eleven_multilingual_v2',
+          voice_settings: {
+            stability: 0.5,
+            similarity_boost: 0.75,
+          },
+        },
+        responseType: 'arrayBuffer',
+      });
+
+      return Buffer.from(response);
+    } catch (error: any) {
+      console.error('ElevenLabs TTS API 호출 중 에러 발생:', error);
+      throw new Error(`ElevenLabs TTS 변환 실패: ${error.message || error}`);
+    }
+  }
+}
+
 // 프로바이더 팩토리 함수
-export function getTtsProvider(): TtsProvider {
-  const providerType = (process.env.TTS_PROVIDER || 'mock').toLowerCase();
+export function getTtsProvider(provider?: string): TtsProvider {
+  const providerType = (provider || process.env.TTS_PROVIDER || 'mock').toLowerCase();
 
   switch (providerType) {
     case 'openai':
       return new OpenAiTtsProvider();
     case 'google':
       return new GoogleTtsProvider();
+    case 'elevenlabs':
+      return new ElevenLabsTtsProvider();
     case 'mock':
     default:
       return new MockTtsProvider();
